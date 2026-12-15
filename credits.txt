@@ -1,4 +1,4 @@
-Interactive Resume
+Creative Resume
 
 Earth and Milky Way maps by Solar System Scope
 https://www.solarsystemscope.com/textures/
@@ -12,3 +12,8 @@ https://github.com/mrdoob/three.js/tree/r180/examples/textures/planets
 WebGL rendering with OGL by Nathan Gordon (Unlicense)
 https://github.com/oframe/ogl
 Motion trajectories calculated with p2-es at build time.
+
+Ascent and atmospheric references (illustrative timeline)
+https://www.nasa.gov/reference/the-space-shuttle/
+https://science.nasa.gov/earth/earth-observatory/the-top-of-the-atmosphere-7373/
+https://noaa.gov/node/8394
