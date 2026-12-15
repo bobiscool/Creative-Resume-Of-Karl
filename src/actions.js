@@ -4,7 +4,7 @@ import { cookTime } from './kitchen.js'
 // Offsets are measured on the scene's clock, in seconds. A suspended tab,
 // a dialogue or a loading stop cannot run cues ahead of the animation.
 const events = [
-  ['intro',1.04,'air'], ['intro',1.283,'land'], ['intro',1.767,'grass'],
+  ['intro',0,'fall'], ['intro',1.04,'air'], ['intro',1.283,'land'], ['intro',1.767,'grass'],
   ['panda',.45,'land',1.17],
   ['school',.36,'deck',1.4], ['school',1.94,'paper'], ['school',2.4,'spring',1.35],
   ['dive',0,'air'], ['dive',.43,'splash'], ['fish',.53,'bubbles'],

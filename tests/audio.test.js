@@ -92,11 +92,9 @@ test('Flight sounds stay on the music clock across mute and frame drops',()=>{
   const m=Object.create(Music.prototype)
   const scheduled=[]
   m.context={currentTime:50,state:'running',createBufferSource:()=>({connect(){},start(){}})}
-  m.bed={gain:{cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){}}}
   m.foley={play(name,speed,t){scheduled.push([name,t])}}
   m.playing=true
   m.recording={}
-  m.first=0
   m.age=0
   m.muted=true
   m.follow(0)
@@ -105,4 +103,61 @@ test('Flight sounds stay on the music clock across mute and frame drops',()=>{
   m.follow(.05)
   assert.deepEqual(scheduled,[['hatch',m.zero+.77],['hatch',m.zero+cue.boosters],
     ['hatch',m.zero+cue.tank],['mail',m.zero+cue.email]])
+})
+
+function soundtrack() {
+  const starts=[],effects=[],levels=[]
+  const button={setAttribute(key,value){this[key]=value},querySelector(){return {}}}
+  const m=new Music(button)
+  const node={connect(to){return to}}
+  m.context={
+    currentTime:200,state:'running',
+    createGain(){return {...node,gain:{
+      setValueAtTime(v,t){levels.push([v,t])},
+      linearRampToValueAtTime(v,t){levels.push([v,t])}
+    }}},
+    createBufferSource(){return {...node,start(time,offset){starts.push([this.buffer,time,offset])}}}
+  }
+  m.foley={play(name){effects.push(name)}}
+  m.buffer=async file=>file
+  return {m,starts,effects,levels,button}
+}
+
+test('Effects are on at entry, preload stays silent and the score starts at liftoff',async()=>{
+  const {m,starts,effects,levels,button}=soundtrack()
+  assert.equal(button['aria-pressed'],'true')
+  m.update()
+  await m.load()
+  const game=new Journey(), actions=new Actions(name=>m.effect(name))
+  actions.update(game)
+  assert.deepEqual(effects,['fall'])
+  for(let n=0;n<3600 && game.age('flight')<0;n++){
+    game.move(980/60)
+    game.tick(1/60)
+    actions.update(game)
+  }
+  assert.ok(game.age('flight')>=0)
+  for(const sound of ['land','grass','splash','bell','rung']) assert.ok(effects.includes(sound))
+  assert.deepEqual(starts,[])
+  m.follow(.016)
+  m.scheduleTracks()
+  assert.equal(starts.length,2)
+  assert.deepEqual(starts[0],['launch',m.zero,0])
+  assert.equal(starts[1][0],'instrumental')
+  assert.equal(starts[1][1],m.zero+cue.lift)
+  assert.ok(starts[1][2]>=0 && starts[1][2]<m.bed.loopEnd)
+  assert.deepEqual(levels[0],[0,m.zero+cue.lift])
+  assert.deepEqual(levels.at(-1),[.46,m.zero+90.4])
+})
+
+test('Enabling sound during orbit keeps the score without restarting the countdown',async()=>{
+  const {m,starts,levels}=soundtrack()
+  m.age=125
+  m.update()
+  m.follow(.016)
+  await m.load()
+  assert.equal(starts.length,1)
+  assert.equal(starts[0][0],'instrumental')
+  assert.ok(starts[0][2]>=0 && starts[0][2]<m.bed.loopEnd)
+  assert.equal(levels[0][0],.46)
 })

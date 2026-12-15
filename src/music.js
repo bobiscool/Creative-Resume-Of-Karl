@@ -1,5 +1,5 @@
 import { Foley } from './foley.js'
-import { beat, cue } from './score.js'
+import { beat, cue, phrase } from './score.js'
 
 // These effects use the same sample clock as the countdown. Waiting for the
 // corresponding video frame before playing them would add output latency twice.
@@ -7,7 +7,10 @@ const flightSounds=[
   [.77,'hatch'], [cue.boosters,'hatch',.79], [cue.tank,'hatch',.91], [cue.email,'mail']
 ]
 
-// One persistent instrumental bed. The countdown only plays once, over it.
+// The launch recording has the original countdown. Bring in the instrumental
+// at liftoff, fade it under the recorded score, then return for the orbit.
+const mix=[[cue.lift,0],[cue.lift+.65,.24],[26,.24],[33,0],[82,0],[87,.17],[90.4,.46]]
+
 // Keep the clock alive at zero gain when muted, so toggling cannot seek.
 export class Music {
   constructor(button) {
@@ -26,11 +29,13 @@ export class Music {
   }
   update() {
     this.playing=this.context?.state==='running'
-    const on=this.playing && !this.muted
-    this.button.setAttribute('aria-pressed',String(on))
-    this.button.title=this.button.ariaLabel=on?'静音音乐与音效':'开启音乐与音效'
+    // The control reflects the user's preference, even if audio is waiting
+    // for the browser's first gesture permission.
+    const waiting=!this.playing && !this.muted
+    this.button.setAttribute('aria-pressed',String(!this.muted))
+    this.button.title=this.button.ariaLabel=waiting?'点击播放声音':this.muted?'开启声音':'静音'
     this.button.querySelector('span').textContent=this.failed?(this.muted?'重试音乐':'音乐加载失败'):
-      !this.playing && !this.muted?'点击开启声音':''
+      waiting?'轻触画面或按空格':''
   }
   level() {
     if(this.volume) this.volume.gain.setTargetAtTime(this.muted?0:.54,this.context.currentTime,.026)
@@ -64,23 +69,14 @@ export class Music {
   }
   async load() {
     this.failed=false
-    const c=this.context
-    try {
-      if(!this.bed) {
-        const source=c.createBufferSource()
-        source.buffer=await this.buffer('instrumental')
-        source.loop=true
-        source.loopEnd=64*beat
-        const gain=this.bed=c.createGain()
-        gain.gain.value=0
-        gain.gain.linearRampToValueAtTime(.48,c.currentTime+.55)
-        source.connect(gain).connect(this.volume)
-        this.first=c.currentTime
-        source.start(this.first)
-        this.update()
-      }
-      this.recording=await this.buffer('launch')
-    } catch { this.failed=true; this.update() }
+    // Decoding is silent. Ground scenes only use the action effects.
+    await Promise.all([['launch','recording'],['instrumental','instrumental']].map(async ([file,key])=>{
+      if(this[key]) return
+      try {
+        this[key]=await this.buffer(file)
+        if(this.zero!==undefined) this.scheduleTracks()
+      } catch { this.failed=true; this.update() }
+    }))
   }
   visibility() {
     if(document.hidden) this.context?.suspend().catch(()=>{})
@@ -95,31 +91,54 @@ export class Music {
     return c.currentTime-(c.outputLatency||0)-(c.baseLatency||0)
   }
   start() {
-    const c=this.context
-    const musicBeat=this.first+.157-cue.high
-    // Quantise the start to the bed. For a late permission grant, join at
-    // the current picture instead of replaying the beginning.
-    this.zero=this.age===0 ? musicBeat+Math.ceil((c.currentTime+.04-musicBeat)/beat)*beat :
-      c.currentTime+.018-this.age
-    const source=c.createBufferSource()
-    source.buffer=this.recording
-    source.connect(this.volume)
-    source.start(this.zero+this.age,this.age)
+    // The flight clock starts on boarding, independent of time spent on foot.
+    this.zero=this.context.currentTime+(this.age===0 ? .04 : .018)-this.age
     for(const [t,name,speed] of flightSounds) {
       if(t>this.age) this.foley.play(name,speed,this.zero+t)
     }
-    const gain=this.bed.gain
-    gain.cancelScheduledValues(c.currentTime)
-    gain.setValueAtTime(gain.value,c.currentTime)
-    for(const [t,v] of [[.8,.24],[26,.24],[33,0],[82,0],[87,.17],[90.4,.46]]) {
-      if(t>this.age) gain.linearRampToValueAtTime(v,this.zero+t)
+    this.scheduleTracks()
+  }
+  scheduleTracks() {
+    const c=this.context
+    // On a late unlock or download, join the picture without replaying cues.
+    const when=Math.max(this.zero,c.currentTime+.018)
+    const elapsed=when-this.zero
+    if(this.recording && !this.launch && elapsed<89) {
+      const source=this.launch=c.createBufferSource()
+      source.buffer=this.recording
+      source.connect(this.volume)
+      source.start(when,elapsed)
     }
+    if(!this.instrumental || this.bed) return
+    const source=this.bed=c.createBufferSource()
+    source.buffer=this.instrumental
+    source.loop=true
+    source.loopEnd=64*beat
+    const level=c.createGain()
+    source.connect(level).connect(this.volume)
+    const from=Math.max(cue.lift,elapsed)
+    const gain=level.gain
+    gain.value=0
+    // Restore the correct point on the mix envelope even on a late join.
+    let [prev,value]=mix[0]
+    for(const [t,v] of mix.slice(1)) {
+      if(t>from) {
+        if(prev<=from) gain.setValueAtTime(value+(v-value)*(from-prev)/(t-prev),this.zero+from)
+        gain.linearRampToValueAtTime(v,this.zero+t)
+      }
+      prev=t
+      value=v
+    }
+    if(from>=prev) gain.setValueAtTime(value,this.zero+from)
+    // Match the loop's first accent at 157 ms to the score's 16-beat phrases.
+    const offset=(from+.157+2*phrase-cue.high)%source.loopEnd
+    source.start(this.zero+from,offset)
   }
   follow(dt) {
     if(this.zero===undefined) {
-      if(this.playing && this.recording && this.age<89) this.start()
+      if(this.playing && this.context) this.start()
       else {
-        // If the recording has not loaded, the picture is still advancing.
+        // If autoplay is blocked, the picture is still advancing.
         // Consume cues here, so a later unlock only schedules future sounds.
         const next=this.age+dt
         for(const [t,name,speed] of flightSounds) {

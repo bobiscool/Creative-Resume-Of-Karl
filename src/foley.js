@@ -50,6 +50,12 @@ export function renderSound(name) {
       if(wood) tone(.019,.067,510,381,.054)
       break
     }
+    case 'fall':
+      // A soft rush as the character enters, gathering speed before touchdown.
+      noise(0,.43,170,1800,.22,.066,2.6)
+      noise(.04,1.2,75,790,.38,.84,5)
+      noise(.31,.88,510,3100,.115,.62,5)
+      break
     case 'air':
       noise(0,.28,130,1700,.46,.115,1.5)
       noise(.042,.19,950,4600,.14,.078,2)

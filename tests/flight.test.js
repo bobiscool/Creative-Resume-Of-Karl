@@ -75,7 +75,6 @@ test('A late audio unlock starts at the current flight position',()=>{
   const effects=[]
   m.foley={play(name,speed,time){effects.push([name,time])}}
   m.age=28
-  m.bed={gain:{cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){}}}
   m.playing=true
   m.recording={}
   assert.equal(m.follow(.016),28)
