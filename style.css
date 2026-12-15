@@ -1,13 +1,23 @@
 * { box-sizing: border-box }
 html, body { margin:0; overflow:hidden; background:#99dcbd; color:#103834; font:16px/1.6 system-ui, sans-serif; overscroll-behavior:none }
 canvas { display:block; width:100vw; height:100dvh; touch-action:none; user-select:none }
-#status { position:fixed; left:50%; top:55%; transform:translate(-50%,-50%); text-align:center; width:min(86vw,32rem) }
 button, a { color:inherit; cursor:pointer; font:inherit }
 button { padding:.4em 1.3em; border:1px solid currentColor; border-radius:2em; font-weight:600; background:transparent }
 dialog { width:min(90vw,25rem); color:#153d37; background:#fff9e7; border:0; border-radius:1.2rem; text-align:center; padding:1.6rem }
 dialog::backdrop { background:#00142099 }
 h1 { margin:.4rem 0; font-size:1.5rem }
-#end { position:fixed; bottom:max(3vh, env(safe-area-inset-bottom)); color:white; width:100%; text-align:center }
-a { font-size:12px; margin-left:1rem }
 .sr:not(:focus-within) { position:absolute; overflow:hidden; width:1px; height:1px; clip-path:inset(50%); white-space:nowrap }
 #works:focus-within { position:fixed; bottom:0; left:0; width:100%; text-align:center; padding:1rem; background:white }
+#music { position:fixed; right:max(14px,env(safe-area-inset-right)); top:max(14px,env(safe-area-inset-top)); display:flex; align-items:center; background:#0a334567; color:#fff; font:500 12px/1 system-ui,sans-serif; border:1px solid #ffffff47; padding:9px; border-radius:24px }
+#music span:not(:empty) { margin:0 4px 0 6px }
+#music[aria-pressed=true] .off, #music[aria-pressed=false] .waves { display:none }
+#status { position:fixed; text-align:center; inset:0; width:100%; transform:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; background:linear-gradient(#93dbbf,#cceac4); font-size:17px; font-weight:650; letter-spacing:.28em; color:#205650 }
+#status svg { width:min(214px,44vw) }
+#status.next { top:auto; bottom:6vh; left:50%; transform:translateX(-50%); width:fit-content; background:transparent; pointer-events:none }
+#status.next svg { width:74px }
+#status.next span, #status[hidden] { display:none }
+#end { position:fixed; width:100%; bottom:max(4.6vh,env(safe-area-inset-bottom)); display:flex; align-items:center; justify-content:center; gap:20px; font-size:clamp(11px,1.9vh,16px) }
+#end[hidden] { display:none }
+#end button, #end a { color:#b5cddd; text-decoration:none; margin:0; border:0; font-size:inherit; letter-spacing:.12em; background:transparent; padding:.25em; font-weight:500 }
+#end button::before { content:'↻'; margin-right:.35em; font-size:1.12em }
+#end button:hover, #end a:hover { color:#ffdc81 }

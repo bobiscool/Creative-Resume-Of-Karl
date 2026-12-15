@@ -26,7 +26,7 @@ precision highp float;
 varying vec3 normal, eye;
 varying vec2 st;
 uniform sampler2D dayMap, nightMap, relief;
-uniform float drift;
+uniform float drift, distanceMix;
 const vec3 sun = vec3(-.865,.38,.33);
 void main() {
   vec3 n = normalize(normal), v = normalize(eye);
@@ -55,6 +55,8 @@ void main() {
   vec3 color = mix(night, light, daylight);
   color += vec3(.05,.32,.95)*pow(rim,2.1)*(.13+.85*daylight);
   color = mix(color,vec3(.66,.91,1.),pow(rim,5.5)*(.14+.83*daylight));
+  float vapor = (1.-distanceMix)*pow(rim,1.8);
+  color = mix(color, vec3(.36,.68,.99),vapor*.64*daylight);
   gl_FragColor = vec4(color,1.);
 }`
 const halo = `
@@ -64,7 +66,7 @@ void main() {
   vec3 n=normalize(normal);
   float mu=max(dot(n,normalize(eye)),0.);
   float lit=smoothstep(-.35,.42,dot(n,vec3(-.865,.38,.33)));
-  float density=pow(clamp(mu/.37,0.,1.),4.) * (.12+.79*lit);
+  float density=pow(clamp(mu/.31,0.,1.),6.) * (.11+.85*lit);
   vec3 blue=mix(vec3(.05,.24,1.), vec3(.36,.83,1.),density);
   gl_FragColor=vec4(blue*density,density);
 }`
@@ -82,7 +84,7 @@ export async function createEarth(stage) {
   const sphere = new Sphere(gl, { radius: 1, widthSegments: 144, heightSegments: 96 })
   const uniforms = {
     centre: { value: [0,0] }, scale: { value: [1,1] }, yaw: { value: 0 },
-    tilt: { value: 0 }, shell: { value: 1 }, drift: { value: 0 },
+    tilt: { value: 0 }, shell: { value: 1 }, distanceMix:{ value:0 }, drift: { value: 0 },
     dayMap: { value: day }, nightMap: { value: night }, relief: { value: map }
   }
   const make = fragment => new Program(gl, {
@@ -95,16 +97,16 @@ export async function createEarth(stage) {
       stage.quad(stars,stage.cx + Math.sin(t*.012)*width*.05,stage.h/2,
         width,width/2,0,opacity,0xffffff,0xffffff,0,1,1,-1)
     },
-    globe(x, y, radius, t, drag) {
-      stage.oval(x,y,2.7*radius,2.7*radius,0x267bfd,.56,true)
+    globe(x, y, radius, t, drag, pull) {
+      uniforms.distanceMix.value=pull
       stage.flush()
       uniforms.centre.value = [x*2/stage.w-1, y*2/stage.h-1]
       uniforms.scale.value = [2*radius/stage.w, 2*radius/stage.h]
-      uniforms.yaw.value = -2.96+t*.051+drag.x
+      uniforms.yaw.value = -3.19+t*.008+Math.max(0,t-33)*.028+drag.x
       uniforms.tilt.value = -.32+drag.y
       uniforms.drift.value = t*.00155
       for (const program of [air,land]) {
-        uniforms.shell.value = program === air ? 1.067 : 1
+        uniforms.shell.value = program === air ? 1.052 : 1
         program.use()
         sphere.draw({ program })
       }

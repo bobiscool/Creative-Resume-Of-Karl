@@ -1,12 +1,12 @@
 export const messages = [
   '这是我的个人技能自我测评',
-  '和竹林里的熊猫打个招呼吧！',
-  '这是我的大学时光',
+  '我来自天府之国，成都。',
+  '我的大学时光，从这里开始。',
   '这是我的技能表',
-  '我在这里实习过',
+  '我在这里实习过。',
   '这里是我的部分作品，鼠标滑到上面，点击查看',
-  '注意看电视……',
-  '好了，准备好，我们要跳出地球了（有彩蛋）'
+  '面试的最后一题，有点出乎意料。',
+  '系好安全带，准备出发！'
 ]
 export const projects = [
   ['房产数据分析', 'Python 爬虫 + 地图展示', '用 Python 整理房源数据，在地图上展示区域和价格分布。'],
@@ -27,21 +27,24 @@ export function bounce(t) {
   return 7.5625*(t-2.625/2.75)**2+.984375
 }
 
-// Original world coordinates. Only the jump and climb carry the player forward
-// automatically. On reaching a new surface it becomes the backward limit.
+// Original world coordinates. Jump and bike transitions carry the player forward.
+// Only the two shoreline transitions change the backward limit.
 export const ladderX=20150, ladderHeight=1320, roofX=ladderX+ladderHeight
+export const bikeStart=14990, bikeEnd=17450, hopSpan=230
+export const birdAt=ladderX+660
 export const launchAt=21800+ladderHeight
 export const cues = [
   [1900,'fields',0,0], [4500,'panda',3.3,1], [6680,'school',3.1,2],
   [8000,'dive',1.2,null,300], [8700,'fish',0,3], [10200,'fish2'], [11600,'jelly'],
-  [13000,'climb',.9,null,550], [14200,'tipper',2,4], [16200,'trailer',3,5],
-  [18900,'tv',2,6], [21120+ladderHeight,'stomp',1.14,null,330], [launchAt,'flight',Infinity,7]
+  [13000,'climb',.9,null,550], [14200,'tipper',2,4], [bikeStart-hopSpan,'mount',.72,null,hopSpan],
+  [16200,'trailer',3,5],[bikeEnd,'dismount',.74,null,hopSpan],
+  [18900,'tv',3.7,6], [birdAt,'bird',1.85], [21120+ladderHeight,'stomp',1.14,null,330], [launchAt,'flight',Infinity,7]
 ]
 export function groupsAt(x) {
   const result = ['start']
   for (const [name,min,max] of [
     ['fields',750,6650],['school',4050,9110],['sea',6500,14350],
-    ['shore',11500,14400],['dock',11500,roofX],['bike',13950,18100],['tv',16900,roofX],
+    ['shore',11500,14400],['dock',11500,roofX],['bike',13300,19200],['tv',16900,roofX],
     ['ladder',18400,launchAt],['flight',ladderX,launchAt]
   ]) if (x >= min && x <= max) result.push(name)
   return result
@@ -72,7 +75,7 @@ export class Journey {
     if (this.time < this.lock) {
       if (this.carry) {
         const [x,name,duration] = this.carry
-        this.x = mix(x,this.target,ease(0,duration*(name==='stomp'?1:.68),this.age(name)))
+        this.x = mix(x,this.target,ease(0,duration*(['dive','climb'].includes(name) ? .68 : 1),this.age(name)))
       }
       return
     }
@@ -91,7 +94,7 @@ export class Journey {
       if (distance) {
         this.carry = cue
         this.target = x + distance
-        if(name !== 'stomp') this.floor = this.target
+        if(name === 'dive' || name === 'climb') this.floor = this.target
       }
     }
   }

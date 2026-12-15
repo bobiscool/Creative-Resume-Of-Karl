@@ -32,14 +32,14 @@ for (const name of ['day', 'night', 'bump_roughness_clouds', 'milky-way']) {
   await sharp('art/' + file).resize(2048).jpeg({ quality: 86, mozjpeg:true }).toFile(dir + '/small-' + file)
   allowed.add('small-' + file)
 }
-for (const file of ['.nojekyll', 'style.css', 'credits.txt', 'art/flight.mp3']) {
+for (const file of ['.nojekyll', 'style.css', 'credits.txt', 'art/launch.mp3', 'art/instrumental.mp3']) {
   const target = file.split('/').pop()
   await copyFile(file, dir + '/' + target)
   allowed.add(target)
 }
 for (const file of await readdir(dir)) {
   if (allowed.has(file)) continue
-  if (/^(app-\w+\.js|[a-z]+\d+-[a-f0-9]+\.webp)$/.test(file)) await unlink(dir + '/' + file)
+  if (/^(flight\.mp3|app-\w+\.js|[a-z]+\d+-[a-f0-9]+\.webp)$/.test(file)) await unlink(dir + '/' + file)
   else throw Error('Unexpected file in deploy directory: ' + file)
 }
 console.log('Built', allowed.size, 'files,', Object.keys(atlas.sprites).length, 'sprites')

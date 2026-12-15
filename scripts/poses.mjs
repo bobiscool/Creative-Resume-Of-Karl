@@ -28,11 +28,11 @@ function leg(angle,side) {
   return round([hip,knee,foot],pants[side],12) + shoe(...foot)
     + round([[foot[0]-5,foot[1]+5],[foot[0]+12,foot[1]+5]],'#182d34',3)
 }
-export function rider(frame) {
+export function rider(frame, parked=false) {
   const a=frame*tau/24, bob=Math.sin(a*2)*1.4
   return `<svg xmlns="http://www.w3.org/2000/svg" width="540" height="480" viewBox="-135 0 270 240">
     ${wheel(-78,192,frame*15)}${wheel(78,192,frame*15)}
-    ${leg(a+Math.PI,0)}
+    ${parked?'':leg(a+Math.PI,0)}
     ${round([[-78,192],[-28,137],[4,188],[-78,192]],'#c34030',5)}
     ${round([[-33,128],[-26,142],[50,138],[4,188],[-26,142]],'#ea6039',7)}
     ${round([[78,192],[46,128]],'#da462a',6)}
@@ -42,7 +42,12 @@ export function rider(frame) {
     ${round([[4,188],[-78,192]],'#29404d',8)}
     ${circle(4,188,13,'#2d4856')}${circle(4,188,9,'#f7db98')}
     ${round([[4,188],[4+18*Math.cos(a),188+18*Math.sin(a)]],'#243047',3)}
-    ${leg(a,1)}
+    ${circle(56,131,6,'#ffdf79')}
+    ${parked?round([[4,188],[-14,188]],'#243047',3):seated(a,bob)}
+  </svg>`
+}
+function seated(a,bob) {
+  return `${leg(a,1)}
     ${round([[1,85],[18,110],[52,105]],'#db947e',10)}
     <g transform="translate(0 ${bob})">
       ${shape('M-38 119 L-30 80 Q-14 68 3 77 L10 94 L3 121 L-8 133 L-35 134Z',pants[1])}
@@ -52,9 +57,7 @@ export function rider(frame) {
       ${round([[-23,91],[-2,115],[41,107]],skin,12)}
       ${shape('M-34 92Q-30 76 -19 80L-8 94L-22 105Z','#d7edef')}
       ${circle(42,107,6.6,skin)}
-    </g>
-    ${circle(56,131,6,'#ffdf79')}
-  </svg>`
+    </g>`
 }
 
 // Each hand or foot stays planted for a half cycle, then advances two rungs.
@@ -64,7 +67,7 @@ function grip(step) {
   const f=u-1
   return u-2*f*f*(3-2*f)
 }
-export function climber(frame) {
+export function climber(frame, free=false) {
   const phase=frame/10
   const limbs=[-1,1].map((side,i)=>{
     const footY=184+44*grip(phase+i)
@@ -72,8 +75,8 @@ export function climber(frame) {
     const knee=[side*(23+(footY-184)*.25),169+(footY-184)*.38]
     return round([[side*15,151],knee,[side*23,footY]],pants[i],13)
       +round([[side*23,footY-1],[side*23,footY+3]],'#202d40',16)
-      +round([[side*20,110],[side*41,108+(handY-86)*.7],[side*39,handY]],skin,12)
-      +circle(side*39,handY,7,skin)
+      +(free && i===1?'':round([[side*20,110],[side*41,108+(handY-86)*.7],[side*39,handY]],skin,12)
+      +circle(side*39,handY,7,skin))
   }).join('')
   return `<svg xmlns="http://www.w3.org/2000/svg" width="260" height="520" viewBox="-65 0 130 260">
     ${limbs}
@@ -86,5 +89,32 @@ export function climber(frame) {
       ${shape('M-31 80L-35 47L-43 39L-30 38Q-16 22 19 31Q36 34 33 63L29 84L19 81L15 91Q-5 95 -22 88Z',hair)}
       ${shape('M-30 50Q-25 30 11 35Q-17 33 -30 50','#93586b')}
     </g>
+  </svg>`
+}
+
+// In-flight poses use the same shoulder, hip and pedal coordinates as rider().
+// The bicycle stays in world space while the feet arc over the saddle.
+export function hop(frame) {
+  const u=frame/16
+  const v=u*u*(3-2*u), target=(x,y)=>x+(y-x)*v
+  const tuck=Math.sin(u*Math.PI)
+  const hip=[target(0,-28),target(174,128)-6*tuck]
+  const legAt=(side,end)=>{
+    const foot=[target((side?1:-1)*18,end)+(side?20:-23)*tuck,target(232,183)-27*tuck]
+    const [x,y]=hip
+    const knee=[(x+foot[0])/2+17*tuck+v*19,(y+foot[1])/2-(side?16:1)*v]
+    return round([hip,knee,foot],pants[side],12)+shoe(...foot)
+  }
+  const reach=side=>round([[target(side?-20:16,side?-23:1),target(146,91)],
+    [target(side?-27:25,side?-2:18)+17*tuck,target(163,114)-12*tuck],
+    [target(side?-29:29,side?41:52)+18*tuck,target(179,106)-20*tuck]],side?skin:'#db947e',11)
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="510" viewBox="-75 -15 150 255">
+    ${legAt(0,-14)}${legAt(1,22)}${reach(0)}
+    <g transform="translate(${target(0,-8)} ${target(133,80)}) rotate(${12*v+7*tuck})">
+      ${shape('M-23 30H22L23 47Q0 54 -23 48Z',pants[1])}
+      ${shape('M-26 41L-21 4Q-8 -5 16 1L22 10L21 44Q-3 48 -26 41',shirt)}
+      ${shape('M7 2H16L14 8L18 34L12 39L7 34L10 8Z','#cf6576')}
+      ${frontHead}
+    </g>${reach(1)}
   </svg>`
 }

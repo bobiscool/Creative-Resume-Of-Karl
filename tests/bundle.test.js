@@ -11,7 +11,7 @@ test('Only reviewed types enter the static site', async()=>{
   assert.ok(html.includes('./'+script[0]))
   const js=await readFile('dist/'+script[0],'utf8')
   for(const name of files) {
-    assert.match(name,/^(?:[a-z]+\d+-[0-9a-f]+\.webp|index\.html|style\.css|credits\.txt|\.nojekyll|app-\w+\.js|(?:small-)?(?:milky-way|day|night|bump_roughness_clouds)\.jpg|flight\.mp3)$/)
+    assert.match(name,/^(?:[a-z]+\d+-[0-9a-f]+\.webp|index\.html|style\.css|credits\.txt|\.nojekyll|app-\w+\.js|(?:small-)?(?:milky-way|day|night|bump_roughness_clouds)\.jpg|(?:launch|instrumental)\.mp3)$/)
     if(name.endsWith('.webp')) assert.ok(js.includes(name))
     if(/\.(webp|jpg)$/.test(name)) {
       const image=await sharp('dist/'+name).metadata()

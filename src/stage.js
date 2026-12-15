@@ -1,6 +1,8 @@
 import { Geometry, Program, Renderer, Texture } from 'ogl'
 import { sprites, pages, files } from 'atlas'
 
+import { exhaust } from './plume.js'
+
 const vertex = `
 attribute vec4 xyuv, tint;
 uniform vec2 screen;
@@ -18,9 +20,19 @@ precision highp float;
 uniform sampler2D sheet;
 varying vec2 uv;
 varying vec4 color;
+${exhaust}
 void main() {
+  if(uv.x < -7.) {
+    gl_FragColor=plume(vec2(uv.x+9.,uv.y),color.x,color.y,color.z,color.w);
+    return;
+  }
   vec4 texel = vec4(1.);
-  if (uv.x >= 0.) texel = texture2D(sheet, uv);
+  if (uv.x >= 0.) texel = texture2D(sheet, uv, -.62);
+  else if(uv.x < -6.25) {
+    float opacity = smoothstep(.0,.85,uv.y);
+    gl_FragColor=vec4(color.rgb,1.)*(color.a*opacity);
+    return;
+  }
   else if (uv.x < -1.) {
     bool soft = uv.x < -4.;
     float r = length(vec2(uv.x + (soft ? 5.5 : 2.5), uv.y - .5)) * 2.;
@@ -72,7 +84,7 @@ export class Stage {
   resize() {
     const { innerWidth: width, innerHeight: height } = window
     const r = this.renderer
-    r.dpr = Math.min(devicePixelRatio, 2, Math.sqrt(4_000_000 / (width * height)))
+    r.dpr = Math.min(Math.max(devicePixelRatio,1.35), 2.5, Math.sqrt(6_000_000 / (width * height)))
     r.setSize(width, height)
     r.setViewport(this.gl.drawingBufferWidth, this.gl.drawingBufferHeight)
     this.h = 850
@@ -166,6 +178,22 @@ export class Stage {
       colors[i+3] = alpha
     }
     range.size += 6
+  }
+
+  shade(height,alpha,y=0,color=0x061b32) {
+    this.quad(null,this.cx,y+Math.abs(height)/2,this.w,height,0,alpha,color,color,-6.5,0,0,1)
+  }
+
+  plume(x,y,nozzle,length,time,thin,solid,gain) {
+    if(gain<=0) return
+    if (this.count * 4 >= this.xyuv.length) this.flush()
+    const first=this.count
+    this.quad(null,x,y-length/2,nozzle*(solid?4.9:6.8),length,0,gain,0,0,-9,0,1,1)
+    for(let i=first;i<this.count;i++) {
+      this.tint[4*i]=time
+      this.tint[4*i+1]=thin
+      this.tint[4*i+2]=Number(solid)
+    }
   }
 
   rect(x, y, w, h, color, alpha = 1, top = color, angle = 0) {

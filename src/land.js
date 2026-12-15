@@ -1,3 +1,4 @@
+import { chengdu } from './kitchen.js'
 import { ease, bounce, clamp } from './route.js'
 
 const trees = [[1,125,250,400],[2,228,356,400],[3,304,228,500],
@@ -53,7 +54,7 @@ export function grass(s,edge,y) {
   for(let x=edge-Math.max(0,Math.floor((edge-s.w)/257))*257;x>0;x-=257) s.image('grass',x-128.5,y-25,257.5,51)
 }
 
-export function fields(s, game, at, y, k) {
+export function fields(s, game, at, y, k, hover) {
   const t = game.age('fields')
   if(game.x < 3900) {
     s.image('about',at(1940),y+159*k,290*k)
@@ -73,19 +74,7 @@ export function fields(s, game, at, y, k) {
       s.image('windomill',x,y+height,155*k,155*k,-t*(.84+i*.35))
     }
   }
-  const age=game.age('panda')
-  if(age<0 || game.x>6550) return
-  const scale=Math.min(.72,s.w/1170)
-  const x=at(4540), base=y+(1-bounce(age/1.5))*920
-  s.image('frame',x,base+445*scale,1107*scale)
-  s.image('bamboo',x-43*scale,base+430*scale,864*scale,undefined,0,0,clamp(age/4))
-  const px=x+137*scale, py=base+84*scale+880*(1-bounce(age-1.5))
-  const draw=(name,dx,dy,w,a=0)=>s.image(name,px+dx*scale,py+dy*scale,w*scale,undefined,a)
-  draw('hand-r',44,185,69,Math.sin(age*6)*.32)
-  draw('ear-r',105,377,32,Math.sin(age*6)*.16)
-  draw('ear-l',243,381,43,-Math.sin(age*5)*.12)
-  draw('pandabody',161,194,323)
-  draw('hat',146,416+1250*(1-bounce((age-2.5)/.7)),126)
+  chengdu(s,game,at,y,hover)
 }
 
 // [part, left, bottom, width, height, entry direction, build order] in paint order.
@@ -115,9 +104,9 @@ export function campus(s,game,at,y,k) {
     for(const side of [-1,1]) s.image(name,at(6630)+side*(1000-left-w/2-dx)*scale,
       y+(bottom+h/2+dy)*scale,-side*w*scale,h*scale,0,0,p)
   }
-  const x=at(6600)
-  s.oval(x,y+66*scale,590*scale,174*scale,0xffedb7)
-  s.image('campus',x,y+65*scale,418*scale,116*scale,0,0,1,0xc34a23)
+  const x=at(6630)-Math.min(282*scale,s.w*.175)
+  s.oval(x,y+5*scale,617*scale,26*scale,0x33452a,.23)
+  s.image('campus',x,y+91*scale,600*scale)
   s.image('sea-board',at(7900),y+153*k,283*k)
 }
 
@@ -141,5 +130,12 @@ export function extras(s,game,hover) {
     const offset=-w*scale*.74*open
     s.image(key,ax+Math.cos(a)*offset,ay+Math.sin(a)*offset,w*scale*(1-open*1.55),
       key.startsWith('book')?w*scale*1.36:undefined,a*v,0,v)
+  }
+
+  // A plane launched from the notebook brushes the cap just as it changes.
+  if(age>1.02 && age<3.32) {
+    const u=clamp((age-1.02)/2.3), px=s.cx+(u-.6)*s.w*1.36
+    const py=165+190*Math.min(1,.54+s.w/1700)+(1-u)*Math.max(0,.6-u)*560+Math.max(0,u-.6)*460
+    s.image('paperPlane',px,py,119*Math.max(scale,.69),undefined,(u-.53)*1.03,0,ease(0,.13,u))
   }
 }

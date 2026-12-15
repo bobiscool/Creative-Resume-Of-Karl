@@ -1,9 +1,10 @@
-import { bicycle, tower, envelope } from './detour.js'
+import { bicycle, tower, envelope, encounter } from './detour.js'
 import { landing } from 'atlas'
 import { grass, landscape, fields, campus, extras } from './land.js'
 import { dock, ocean } from './coast.js'
-import { clamp, ease, bounce, messages, ladderX, ladderHeight, roofX } from './route.js'
-import { rocket, sky, elevation, atmosphere } from './flight.js'
+import { clamp, ease, bounce, messages, bikeStart, bikeEnd, hopSpan, ladderX, ladderHeight, roofX } from './route.js'
+import { rocket, sky, elevation, atmosphere, mist, subtitles } from './flight.js'
+import { cue } from './score.js'
 
 function player(s,game,k) {
   const t=game.time, cx=s.cx
@@ -13,10 +14,12 @@ function player(s,game,k) {
   if(above>0 && above<ladderHeight) {
     const phase=(above/44)%2
     const height=170+Math.sin(above/ladderHeight*Math.PI)*183
-    s.image('climber',cx,height+76,130,260,0,Math.floor(phase*10))
+    const bird=game.age('bird')
+    if(bird<.89 || bird>=1.54) s.image('climber',cx,height+76,130,260,0,Math.floor(phase*10))
+    encounter(s,cx,height+76,bird)
     return
   }
-  if(game.x>=14990 && game.x<17020) return
+  if(game.x>bikeStart-hopSpan && game.x<bikeEnd+hopSpan) return
   const hit=game.age('stomp')
   const jump=hit<0?0:hit<.55?104*ease(0,.55,hit)+Math.sin(hit/.55*Math.PI)*105:
       104*(1-ease(.55,1.14,hit))+Math.sin(clamp((hit-.55)/.59)*Math.PI)*102
@@ -70,7 +73,7 @@ function caption(s,game,touch) {
     const w = touch?Math.min(s.w*.86,500):Math.min(s.w*1.27,1160)
     s.image(touch?'touch':'hint',s.cx,65,w,48,0,0,alpha)
   }
-  if(!message) return
+  if(!message || (game.x>=ladderX && message.id===6)) return
   const {id,start} = message
   const age=t-start, length=messages[id].length
   const end=length*.1+3
@@ -102,18 +105,22 @@ export function draw(s,game,hover,earth,drag,touch) {
     if(view<620) landscape(s,game,170-view*.8,k)
   }
   if(game.x<9600) {
-    fields(s,game,at,y,k)
+    fields(s,game,at,y,k,hover)
     campus(s,game,at,y,k)
     grass(s,at(8100),y)
   }
-  if(game.x>6500 && game.x<roofX) ocean(s,game,at,y-view,k)
+  if(game.x>6500 && game.x<roofX && y>view) ocean(s,game,at,y-view,k)
   if(game.x>11500 && game.x<roofX) dock(s,game,at,y-view,k,hover)
   bicycle(s,game,at,k)
   if(game.x>ladderX) rocket(s,game,at)
   tower(s,game,at,170-offset,170+ladderHeight-offset,k)
   player(s,game,k)
   extras(s,game,hover)
-  caption(s,game,touch)
-  envelope(s,flight-82)
+  if(flight<0) caption(s,game,touch)
+  else {
+    mist(s,flight)
+    subtitles(s,flight)
+  }
+  envelope(s,flight-cue.email)
   s.flush()
 }
