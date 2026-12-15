@@ -46,10 +46,10 @@ export function gifFrame(name, seconds) {
 // All coordinates are in logical units, with the origin at the lower left.
 // Each batch uploads one buffer per attribute and draws in painter's order.
 export class Stage {
-  constructor(canvas, onError) {
+  constructor(canvas) {
     this.renderer = new Renderer({ canvas, premultipliedAlpha: true, depth: false, antialias: true })
     const gl = this.gl = this.renderer.gl
-    this.onError = onError
+    this.upcoming = new Map()
     this.sheets = new Map()
     this.pending = new Map()
     this.wanted = new Set()
@@ -81,10 +81,26 @@ export class Stage {
     this.program.uniforms.screen.value = [this.w, this.h]
   }
 
+  // Request the next sheets while the current scene plays. They only occupy
+  // GPU memory once prepare() admits the corresponding group.
+  warm(group) {
+    for (const id of pages[group]) {
+      if (this.upcoming.has(id) || this.sheets.has(id) || this.pending.has(id)) continue
+      const image = new Image()
+      image.fetchPriority = 'low'
+      image.onerror = () => this.upcoming.delete(id)
+      this.upcoming.set(id, image)
+      image.src = files[id]
+    }
+  }
+
   async load(id) {
     if (this.sheets.has(id)) return
     if (this.pending.has(id)) return this.pending.get(id)
-    const task = decode(files[id]).then(image => {
+    const early = this.upcoming.get(id)
+    this.upcoming.delete(id)
+    const decoded = early ? early.decode().then(() => early).catch(() => decode(files[id])) : decode(files[id])
+    const task = decoded.then(image => {
       if (!this.wanted.has(id)) return
       const texture = new Texture(this.gl, { image, flipY: false, premultiplyAlpha: true,
         generateMipmaps: this.renderer.isWebgl2, minFilter: this.renderer.isWebgl2 ? this.gl.LINEAR_MIPMAP_LINEAR : this.gl.LINEAR })

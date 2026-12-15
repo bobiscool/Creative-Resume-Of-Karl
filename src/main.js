@@ -6,6 +6,10 @@ import { createEarth } from './earth.js'
 const $ = selector => document.querySelector(selector)
 const canvas = $('canvas'), status = $('#status'), dialog = $('dialog')
 const game = new Journey()
+const upcoming = [
+  [1050,'school'], [3800,'sea'], [8100,'shore'], [9100,'dock'],
+  [10500,'bike'], [13000,'tv'], [13900,'ladder'], [14800,'flight']
+]
 const hover = { boxes:[], book:0, book2:0, project0:0, project1:0, project2:0 }
 const drag = { x:0,y:0 }, touch = matchMedia('(pointer:coarse)').matches
 const sound = new Audio()
@@ -108,9 +112,17 @@ function controls() {
 async function prepare(groups) {
   busy=true
   loaded=groups.join()
+  const timer=setTimeout(()=>{
+    status.hidden=false
+    status.textContent='场景加载中…'
+  },750)
   try {
     await stage.prepare(groups)
-  } finally { busy=false }
+  } finally {
+    clearTimeout(timer)
+    status.hidden=true
+    busy=false
+  }
 }
 function frame(now) {
   try { renderFrame(now) } catch(error) { problem(error) }
@@ -123,6 +135,7 @@ function renderFrame(now) {
     if(holding) advance(dt*980)
     if(!busy) game.tick(dt)
     const flight=game.age('flight')
+    if(upcoming.length && game.x >= upcoming[0][0]) stage.warm(upcoming.shift()[1])
     const groups=flight>54 ? ['flight'] : flight>12 ? ['start','flight'] : groupsAt(game.x)
     if(groups.join()!==loaded) prepare(groups).catch(problem)
     if(game.x>=22100 && !earthTask) {
@@ -167,6 +180,7 @@ async function start() {
   loading()
   await prepare(['start'])
   status.hidden=true
+  stage.warm('fields')
   requestAnimationFrame(frame)
 }
 start().catch(problem)
