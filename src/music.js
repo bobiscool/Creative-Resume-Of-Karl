@@ -17,6 +17,7 @@ export class Music {
     this.button=button
     this.age=0
     this.muted=false
+    this.focused=true
     this.playing=false
     button.onclick=()=>{
       this.muted=this.playing && !this.muted
@@ -37,12 +38,21 @@ export class Music {
     this.button.querySelector('span').textContent=this.failed?(this.muted?'重试音乐':'音乐加载失败'):
       waiting?'轻触画面或按空格':''
   }
+  // A second window can stay visible while another copy is being played.
+  // Fade the outgoing window without changing the user's mute preference.
+  focus(active) {
+    this.focused=active
+    this.level()
+  }
+  get outputLevel() {
+    return this.focused && !this.muted ? .54 : 0
+  }
   level() {
-    if(this.volume) this.volume.gain.setTargetAtTime(this.muted?0:.54,this.context.currentTime,.026)
+    if(this.volume) this.volume.gain.setTargetAtTime(this.outputLevel,this.context.currentTime,.026)
     this.update()
   }
   effect(name,speed) {
-    if(this.playing && !this.muted) this.foley.play(name,speed)
+    if(this.playing && this.outputLevel>0) this.foley.play(name,speed)
   }
   unlock() {
     if(document.hidden) return
@@ -50,7 +60,7 @@ export class Music {
       if(!this.context) {
         const c=this.context=new AudioContext({latencyHint:'interactive'})
         this.volume=c.createGain()
-        this.volume.gain.value=this.muted?0:.54
+        this.volume.gain.value=this.outputLevel
         this.volume.connect(c.destination)
         this.foley=new Foley(c,this.volume)
         c.onstatechange=()=>this.update()

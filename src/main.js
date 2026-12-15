@@ -73,7 +73,13 @@ function controls() {
     }
   })
   addEventListener('keyup',e=>{ if(e.code==='Space') holding=false })
-  addEventListener('blur',()=>{ holding=false; origin=null })
+  music.focus(document.hasFocus())
+  addEventListener('focus',()=>music.focus(true))
+  addEventListener('blur',()=>{
+    holding=false
+    origin=null
+    music.focus(false)
+  })
   addEventListener('wheel', e=>{
     if(e.ctrlKey || dialog.open) return
     e.preventDefault()
@@ -110,6 +116,7 @@ function controls() {
   })
   document.addEventListener('visibilitychange',()=>{
     last=null
+    music.focus(!document.hidden && document.hasFocus())
     music.visibility()
   })
   $('#again').onclick=()=>location.reload()

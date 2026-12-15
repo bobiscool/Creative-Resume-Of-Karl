@@ -61,6 +61,7 @@ test('Late frames skip expired effects, including the start of the flight',()=>{
   step(66)
   assert.deepEqual(hits,[])
   const m=Object.create(Music.prototype)
+  m.focused=true
   m.age=66
   m.playing=true
   m.foley={play(name){hits.push(name)}}
@@ -74,6 +75,7 @@ test('Sounds share the music output, cache samples, and do not queue while muted
     createBufferSource(){return {playbackRate:{},connect(node){assert.equal(node,out)},start(){voices.push(this)}}}
   }
   const m=Object.create(Music.prototype)
+  m.focused=true
   m.foley=new Foley(ctx,out)
   m.playing=false
   m.effect('swim')
@@ -160,4 +162,28 @@ test('Enabling sound during orbit keeps the score without restarting the countdo
   assert.equal(starts[0][0],'instrumental')
   assert.ok(starts[0][2]>=0 && starts[0][2]<m.bed.loopEnd)
   assert.equal(levels[0][0],.46)
+})
+
+test('A visible background window falls silent without changing mute or resetting the score',async()=>{
+  const {m,starts,effects,button}=soundtrack()
+  const levels=[]
+  m.volume={gain:{setTargetAtTime(v){levels.push(v)}}}
+  m.update()
+  await m.load()
+  m.follow(0)
+  const zero=m.zero
+  m.focus(false)
+  m.effect('land')
+  assert.equal(button['aria-pressed'],'true')
+  m.focus(true)
+  m.effect('grass')
+  m.muted=true
+  m.focus(false)
+  m.focus(true)
+  assert.deepEqual(levels,[0,.54,0,0])
+  assert.equal(button['aria-pressed'],'false')
+  assert.deepEqual(effects.slice(-1),['grass'])
+  assert.ok(!effects.includes('land'))
+  assert.equal(m.zero,zero)
+  assert.equal(starts.length,2)
 })
