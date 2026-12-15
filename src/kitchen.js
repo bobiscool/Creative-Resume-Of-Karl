@@ -1,11 +1,16 @@
 import { bounce, clamp, ease } from './route.js'
 
+export function cookTime(game) {
+  const replay=game.age('cook')
+  return 1.29*Math.min(game.age('panda')-.48,replay>=0?replay+.42:Infinity)
+}
+
 // World-space transforms keep the drawing, the wok and the player aligned as
 // the frame swings. Only this vignette uses the panda.
 export function chengdu(s,game,at,y,hover) {
   const age=game.age('panda')
   if(age<0 || game.x>6550) return
-  const t=1.29*Math.min(age-.48,game.age('cook')>=0?game.age('cook')+.42:Infinity)
+  const t=cookTime(game)
   const scale=Math.min(.72,s.w/1170)
   const x=at(4540), base=y+(1-bounce(age/1.24))*920
   const wobble=.078*Math.sin(age*9)*Math.exp(-1.1*age)

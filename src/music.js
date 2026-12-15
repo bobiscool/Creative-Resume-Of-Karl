@@ -1,4 +1,11 @@
+import { Foley } from './foley.js'
 import { beat, cue } from './score.js'
+
+// These effects use the same sample clock as the countdown. Waiting for the
+// corresponding video frame before playing them would add output latency twice.
+const flightSounds=[
+  [.77,'hatch'], [cue.boosters,'hatch',.79], [cue.tank,'hatch',.91], [cue.email,'mail']
+]
 
 // One persistent instrumental bed. The countdown only plays once, over it.
 // Keep the clock alive at zero gain when muted, so toggling cannot seek.
@@ -9,41 +16,45 @@ export class Music {
     this.muted=false
     this.playing=false
     button.onclick=()=>{
-      if(this.failed) {
-        this.failed=false
-        if(this.context) this.load()
-      } else if(this.playing) this.muted=!this.muted
+      this.muted=this.playing && !this.muted
       this.unlock()
+      if(!this.muted && this.failed && this.context) this.load()
       this.level()
       button.blur()
     }
     this.update()
   }
   update() {
+    this.playing=this.context?.state==='running'
     const on=this.playing && !this.muted
     this.button.setAttribute('aria-pressed',String(on))
-    this.button.title=this.button.ariaLabel=this.failed?'重新加载音乐':on?'静音':'开启音乐'
-    this.button.querySelector('span').textContent=this.failed?'重试音乐':this.playing?'':'开启音乐'
+    this.button.title=this.button.ariaLabel=on?'静音音乐与音效':'开启音乐与音效'
+    this.button.querySelector('span').textContent=this.failed?(this.muted?'重试音乐':'音乐加载失败'):
+      !this.playing && !this.muted?'点击开启声音':''
   }
   level() {
     if(this.volume) this.volume.gain.setTargetAtTime(this.muted?0:.54,this.context.currentTime,.026)
     this.update()
   }
+  effect(name,speed) {
+    if(this.playing && !this.muted) this.foley.play(name,speed)
+  }
   unlock() {
-    if(this.failed || document.hidden) return
+    if(document.hidden) return
     try {
       if(!this.context) {
         const c=this.context=new AudioContext({latencyHint:'interactive'})
         this.volume=c.createGain()
+        this.volume.gain.value=this.muted?0:.54
         this.volume.connect(c.destination)
-        this.level()
-        c.onstatechange=()=>{
-          this.playing=c.state==='running' && !!this.bed
-          this.update()
-        }
+        this.foley=new Foley(c,this.volume)
+        c.onstatechange=()=>this.update()
         this.load()
       }
-      if(this.context.state!=='running') this.context.resume().catch(()=>this.update())
+      this.update()
+      // Autoplay can leave resume() pending until a real user gesture.
+      // Never await it here or block the first frame or subsequent attempts.
+      if(!this.playing) this.context.resume().catch(()=>this.update())
     } catch { this.failed=true; this.update() }
   }
   async buffer(name) {
@@ -52,6 +63,7 @@ export class Music {
     return this.context.decodeAudioData(await r.arrayBuffer())
   }
   async load() {
+    this.failed=false
     const c=this.context
     try {
       if(!this.bed) {
@@ -65,15 +77,13 @@ export class Music {
         source.connect(gain).connect(this.volume)
         this.first=c.currentTime
         source.start(this.first)
-        this.playing=c.state==='running'
         this.update()
       }
       this.recording=await this.buffer('launch')
     } catch { this.failed=true; this.update() }
   }
   visibility() {
-    if(!this.context) return
-    if(document.hidden) this.context.suspend().catch(()=>{})
+    if(document.hidden) this.context?.suspend().catch(()=>{})
     else this.unlock()
   }
   // getOutputTimestamp accounts for output latency, especially on headphones.
@@ -95,6 +105,9 @@ export class Music {
     source.buffer=this.recording
     source.connect(this.volume)
     source.start(this.zero+this.age,this.age)
+    for(const [t,name,speed] of flightSounds) {
+      if(t>this.age) this.foley.play(name,speed,this.zero+t)
+    }
     const gain=this.bed.gain
     gain.cancelScheduledValues(c.currentTime)
     gain.setValueAtTime(gain.value,c.currentTime)
@@ -106,8 +119,14 @@ export class Music {
     if(this.zero===undefined) {
       if(this.playing && this.recording && this.age<89) this.start()
       else {
-        this.age+=dt
-        return this.age
+        // If the recording has not loaded, the picture is still advancing.
+        // Consume cues here, so a later unlock only schedules future sounds.
+        const next=this.age+dt
+        for(const [t,name,speed] of flightSounds) {
+          if(t>this.age && t<=next) this.effect(name,speed)
+        }
+        this.age=next
+        return next
       }
     }
     if(this.context.state==='running') this.age=Math.max(this.age,this.audible()-this.zero)

@@ -1,6 +1,7 @@
 import { Stage } from './stage.js'
 import { Journey, clamp, groupsAt, messages, projects } from './route.js'
 import { draw } from './scene.js'
+import { Actions } from './actions.js'
 import { Music } from './music.js'
 import { cue, lines, lineAt } from './score.js'
 import { createEarth } from './earth.js'
@@ -15,6 +16,7 @@ const upcoming = [
 const hover = { boxes:[], book:0, book2:0, project0:0, project1:0, project2:0 }
 const drag = { x:0,y:0 }, touch = matchMedia('(pointer:coarse)').matches
 const music = new Music($('#music'))
+const actions = new Actions((name,speed)=>music.effect(name,speed))
 let stage, earth, pointer, origin, holding, last, loaded='', busy=false, failed=false
 let earthTask, announced, announcedLine=-1
 
@@ -50,10 +52,10 @@ function openProject(index) {
   dialog.showModal()
 }
 function controls() {
-  for(const event of ['pointerdown','pointerup','keydown','wheel']) {
+  for(const event of ['pointerdown','pointerup','keydown','touchend']) {
     addEventListener(event,e=>{
       if(music.playing || music.button.contains(e.target)) return
-      if(event!=='wheel' || !music.context) music.unlock()
+      if(!e.repeat) music.unlock()
     },{passive:true})
   }
   for(const [i,project] of projects.entries()) {
@@ -159,6 +161,7 @@ function renderFrame(now) {
     for(const key of ['book','book2','project0','project1','project2']) {
       hover[key]=clamp(hover[key]+(item?.key===key?1:-1)*dt*5)
     }
+    actions.update(game)
     draw(stage,game,hover,earth,drag,touch)
     $('#works').hidden=!hover.boxes.some(b=>b.project!=null && b.x>0 && b.x<stage.w)
   }
@@ -168,6 +171,7 @@ function renderFrame(now) {
 async function start() {
   stage=new Stage(canvas)
   controls()
+  music.unlock()
   await prepare(['start'])
   status.classList.add('next')
   status.hidden=true

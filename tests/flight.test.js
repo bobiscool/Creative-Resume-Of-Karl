@@ -72,11 +72,14 @@ test('A late audio unlock starts at the current flight position',()=>{
   m.context={currentTime:10,state:'running',createBufferSource:()=>({
     connect(){}, start(t,offset){started=[t,offset]}
   })}
+  const effects=[]
+  m.foley={play(name,speed,time){effects.push([name,time])}}
   m.age=28
   m.bed={gain:{cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){}}}
   m.playing=true
   m.recording={}
   assert.equal(m.follow(.016),28)
+  assert.deepEqual(effects,[['hatch',m.zero+cue.boosters],['hatch',m.zero+cue.tank],['mail',m.zero+cue.email]])
   assert.equal(started[1],28)
   assert.ok(Math.abs(started[0]-10.018)<1e-6)
 })

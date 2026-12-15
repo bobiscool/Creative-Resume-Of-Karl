@@ -1,33 +1,44 @@
-# Creative Resume
+<a href="https://bobiscool.github.io/Creative-Resume-Of-Karl/">
+  <img src="docs/preview/departure.png" width="100%" alt="创意简历 · 点击进入互动旅程">
+</a>
 
-[试玩互动简历](https://bobiscool.github.io/Creative-Resume-Of-Karl/)
+<h2 align="center">从成都出发，绕地球一圈</h2>
 
-向下滚动鼠标或按住空格前进。触屏上向上滑动。向上滚动可以在当前区域内后退。悬停或点击作品车上的图标可以查看作品，登上屋顶的航天飞机后会自动升空。点成都画里的熊猫可以重播炒菜彩蛋。进入轨道后可以拖动地球。按空格或触摸画面会尝试启用音乐。如果滚轮没有触发浏览器的音频权限，请点右上角的「开启音乐」。
+<p align="center">
+  我把自我介绍画成了一段横版冒险。你来控制脚步，我沿路讲讲自己。
+</p>
 
-## 本地预览
+<p align="center">
+  <a href="https://bobiscool.github.io/Creative-Resume-Of-Karl/"><strong>▶ &nbsp; 开始试玩</strong></a>
+  &nbsp; · &nbsp; 电脑按住 <kbd>空格</kbd> 或向下滚动 &nbsp; · &nbsp; 手机上滑
+</p>
 
-使用 Node.js 20 或更新版本、Python 3 和支持 WebGL 2 的浏览器。图集构建通过系统字体绘制字幕，请使用装有中文字体的环境，推荐黑体。
+<p align="center">
+  <img src="docs/preview/chengdu.png" width="24%" alt="成都，画框里的熊猫正在颠锅">
+  <img src="docs/preview/skills.png" width="24%" alt="海底，鱼群排成技能表">
+  <img src="docs/preview/projects.png" width="24%" alt="码头，边骑车边看货车上的作品">
+  <img src="docs/preview/orbit.png" width="24%" alt="近地轨道，航天飞机绕过地球">
+</p>
 
-```sh
-npm ci
-npm run build
-npm test
-python3 -m http.server 4180 --bind 127.0.0.1 --directory dist
-```
+### 路上别错过
 
-打开 <http://127.0.0.1:4180/>。修改源码后重新构建并刷新。网页使用相对路径，可部署在子目录。
+**成都**　我来自天府之国。点一下画框里的熊猫，看看它能不能吃得惯自己炒的菜。
 
-## 场景
+**海底**　我的技能表会游泳。仔细看，有一条鱼好像不太想上班。
 
-- `src/route.js` 管理滚动距离、过场、海岸边界与台词。距离单位沿用早期横版场景，在码头和发射台之间加入直梯。
-- `scripts/pack.mjs` 只从明确列出的原画、逐帧文件和动画中生成 WebP 图集。`scripts/poses.mjs` 绘制骑行与爬梯姿势。`scripts/motion.mjs` 在构建时用 P2 计算落地和分离轨迹。
-- `src/stage.js` 使用 OGL 批量绘制 WebGL 图层。场景之外的图集会释放。角色、字幕、风车、鱼群和电视由同一动画循环驱动。引擎喷流由 `src/plume.js` 按喷口位置实时生成。原有素材按清晰度选择性重采样，字形在构建时用高分辨率渲染。
-- `src/kitchen.js` 的彩蛋只在成都出现。`art/stone.png` 保留校石纹理并重新题字。电视只打包安全的单帧插图，配字为玩笑。实习招牌用虚构名称。
-- `src/music.js` 用 Web Audio 输出时钟驱动飞行。走路和结尾共用原曲的 16 小节纯音乐循环。发射音轨只播放一次。两份音频已备好，如需从源音轨重新提取可使用 FFmpeg 和 `node scripts/music.mjs`。
-- `src/score.js` 管理 95 BPM 的乐句、非匀速倒数和无线电切点。点火、离地、一级分离、主机关机、外储箱分离、入轨和信封分别在登船音轨约 7.58、9.73、40.12、69.39、70.76、85.59 和 90.64 秒。
-- `src/flight.js` 以示意高度估算天空光学厚度。`src/orbit.js` 拉远镜头并按深度分层绘制飞船。时间和画面尺度经过艺术压缩。高度依据 [NASA 航天飞机介绍](https://www.nasa.gov/reference/the-space-shuttle/) 和 [NOAA 大气分层](https://noaa.gov/node/8394) 选择关键点。结尾仅展示信封和 Email。
-- `src/earth.js` 使用球体网格、地表和大气着色器。贴图来源和许可见 [credits.txt](credits.txt)。
+**码头**　我的作品搭货车来了。点车上的图标，看看房产数据地图、这份简历和用原生 JavaScript 写的网盘。
 
-## 发布
+**屋顶**　登机就可以松开空格了。听完倒数，看云海一点点变成地平线。等飞船入轨，试着拖动地球。
 
-`master` 保存源文件。GitHub Pages 从 `gh-pages` 根目录发布，该分支只包含 `dist/` 内的构建产物和 `.nojekyll`。发布前运行测试并目视审查图集内容，尤其是视频转帧、海报和字幕。不要将仓库根目录直接作为网站目录。
+> 音乐和动作音效默认开启。如果浏览器没有自动播放，点一下画面或按空格就能听到。右上角可以静音。
+
+<details>
+<summary><strong>幕后制作</strong>　画面、动作与配乐</summary>
+
+我画了角色和逐帧动作，让远山、树林和脚下的路以不同的速度移动。在线版用 OGL 和 WebGL 2 绘制横版场景，落地和分离轨迹由 p2-es 预先计算。最后一段换成三维地球，昼夜交界处能看见城市的灯光。
+
+脚步、车铃和水花由 Web Audio 合成，跟着你的动作响起。升空后由配乐带着画面走，倒数、分离和最后的信封都对着原曲编排。
+
+[地球贴图与素材来源](https://bobiscool.github.io/Creative-Resume-Of-Karl/credits.txt) · [在线版发布文件](https://github.com/bobiscool/Creative-Resume-Of-Karl/tree/gh-pages)
+
+</details>
