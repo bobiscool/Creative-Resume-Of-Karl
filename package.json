@@ -1,14 +1,19 @@
 {
   "name": "creative-resume",
-  "version": "",
-  "description": "![](1.png)",
-  "dependencies": {
-    "gulp": "^3.9.1",
-    "gulp-concat": "^2.6.1",
-    "jquery": "^3.2.1",
-    "jquery-ui": "github:components/jqueryui#1.11.4"
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test",
+    "start": "npm run build && python3 -m http.server 4180 --bind 127.0.0.1 --directory dist"
   },
   "devDependencies": {
-    "gulp-uglify": "^3.0.0"
+    "esbuild": "0.25.12",
+    "p2-es": "1.2.3",
+    "sharp": "0.34.5"
+  },
+  "dependencies": {
+    "ogl": "1.0.11"
   }
 }

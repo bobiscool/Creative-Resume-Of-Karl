@@ -1,2 +1,9 @@
 node_modules
 experiment
+dist/
+.DS_Store
+
+output/
+.playwright-cli/
+
+.idea/
