@@ -1,0 +1,13 @@
+* { box-sizing: border-box }
+html, body { margin:0; overflow:hidden; background:#99dcbd; color:#103834; font:16px/1.6 system-ui, sans-serif; overscroll-behavior:none }
+canvas { display:block; width:100vw; height:100dvh; touch-action:none; user-select:none }
+#status { position:fixed; left:50%; top:55%; transform:translate(-50%,-50%); text-align:center; width:min(86vw,32rem) }
+button, a { color:inherit; cursor:pointer; font:inherit }
+button { padding:.4em 1.3em; border:1px solid currentColor; border-radius:2em; font-weight:600; background:transparent }
+dialog { width:min(90vw,25rem); color:#153d37; background:#fff9e7; border:0; border-radius:1.2rem; text-align:center; padding:1.6rem }
+dialog::backdrop { background:#00142099 }
+h1 { margin:.4rem 0; font-size:1.5rem }
+#end { position:fixed; bottom:max(3vh, env(safe-area-inset-bottom)); color:white; width:100%; text-align:center }
+a { font-size:12px; margin-left:1rem }
+.sr:not(:focus-within) { position:absolute; overflow:hidden; width:1px; height:1px; clip-path:inset(50%); white-space:nowrap }
+#works:focus-within { position:fixed; bottom:0; left:0; width:100%; text-align:center; padding:1rem; background:white }
