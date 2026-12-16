@@ -11,7 +11,7 @@
   "devDependencies": {
     "esbuild": "0.25.12",
     "p2-es": "1.2.3",
-    "sharp": "0.34.5"
+    "sharp": "0.35.5"
   },
   "dependencies": {
     "ogl": "1.0.11"
